@@ -20,69 +20,54 @@ jobs:
       run:
         shell: bash
         working-directory: ${{ env.APP_DIR }}
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v5
 
-      - name: Prepare log directory
-        run: mkdir -p ci-logs
-
-      - name: Set up Java ${{ env.JAVA_VERSION }}
-        uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: gradle
-          cache-dependency-path: |
-            ${{ env.APP_DIR }}/android/**/*.gradle*
-            ${{ env.APP_DIR }}/android/gradle/wrapper/gradle-wrapper.properties
 
-      - name: Set up Flutter ${{ env.FLUTTER_VERSION }}
+      - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-          pub-cache-path: ~/.pub-cache
-
-      - name: Verify toolchain versions
-        run: flutter --version | tee ci-logs/android-flutter-version.log
 
       - name: Install dependencies
         run: |
           set -o pipefail
-          flutter pub get 2>&1 | tee ci-logs/android-pub-get.log
+          mkdir -p ci-logs
+          flutter --version | tee ci-logs/version.log
+          flutter pub get 2>&1 | tee ci-logs/pub-get.log
 
-      - name: Analyze Dart code
+      - name: Analyze
         run: |
           set -o pipefail
-          flutter analyze --no-fatal-infos 2>&1 | tee ci-logs/android-analyze.log
+          flutter analyze --no-fatal-infos 2>&1 | tee ci-logs/analyze.log
 
-      - name: Build release APK
+      - name: Build APK
         run: |
           set -o pipefail
-          chmod +x android/gradlew
-          flutter build apk --release 2>&1 | tee ci-logs/android-build.log
+          flutter build apk --release 2>&1 | tee ci-logs/build.log
 
-      - name: Upload Android APK
-        uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
         with:
           name: kinetik-player-android-apk
           path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
-          retention-days: 30
 
-      - name: Upload Android logs on failure
+      - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: kinetik-player-android-logs
-          path: |
-            ${{ env.APP_DIR }}/ci-logs/*.log
-            ${{ env.APP_DIR }}/android/.gradle/**
+          path: ${{ env.APP_DIR }}/ci-logs/
           if-no-files-found: warn
-          retention-days: 14
 
   build-windows:
     name: Build Windows App
@@ -91,64 +76,53 @@ jobs:
       run:
         shell: pwsh
         working-directory: ${{ env.APP_DIR }}
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v5
 
-      - name: Prepare log directory
-        run: New-Item -ItemType Directory -Force -Path ci-logs | Out-Null
-
-      - name: Set up Java ${{ env.JAVA_VERSION }}
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-
-      - name: Set up Flutter ${{ env.FLUTTER_VERSION }}
+      - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-          cache-key: flutter-:os:-:channel:-:version:-:arch:-:hash:
 
-      - name: Verify toolchain versions
+      - name: Regenerate Windows folder if incomplete
         run: |
-          flutter --version 2>&1 | Tee-Object -FilePath ci-logs/windows-flutter-version.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path windows/runner/flutter_window.cpp)) {
+            if (Test-Path windows) { Remove-Item windows -Recurse -Force }
+            flutter create --platforms=windows --project-name kinetik_player .
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Install dependencies
         run: |
-          flutter pub get 2>&1 | Tee-Object -FilePath ci-logs/windows-pub-get.log
+          New-Item -ItemType Directory -Force -Path ci-logs | Out-Null
+          flutter --version 2>&1 | Tee-Object -FilePath ci-logs/version.log
+          flutter pub get 2>&1 | Tee-Object -FilePath ci-logs/pub-get.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Analyze Dart code
+      - name: Analyze
         run: |
-          flutter analyze --no-fatal-infos 2>&1 | Tee-Object -FilePath ci-logs/windows-analyze.log
+          flutter analyze --no-fatal-infos 2>&1 | Tee-Object -FilePath ci-logs/analyze.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Build Windows Release
+      - name: Build Windows
         run: |
-          flutter build windows --release 2>&1 | Tee-Object -FilePath ci-logs/windows-build.log
+          flutter build windows --release 2>&1 | Tee-Object -FilePath ci-logs/build.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Upload Windows Release folder
-        uses: actions/upload-artifact@v4
+      - name: Upload Release folder
+        uses: actions/upload-artifact@v6
         with:
           name: kinetik-player-windows-release
           path: ${{ env.APP_DIR }}/build/windows/x64/runner/Release/
           if-no-files-found: error
-          retention-days: 30
 
-      - name: Upload Windows logs on failure
+      - name: Upload logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: kinetik-player-windows-logs
-          path: |
-            ${{ env.APP_DIR }}/ci-logs/*.log
-            ${{ env.APP_DIR }}/build/windows/x64/CMakeFiles/CMakeOutput.log
-            ${{ env.APP_DIR }}/build/windows/x64/CMakeFiles/CMakeError.log
+          path: ${{ env.APP_DIR }}/ci-logs/
           if-no-files-found: warn
-          retention-days: 14
