@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Folder,
   LayoutGrid,
   List,
@@ -13,7 +14,6 @@ import type {
   PlaybackHistoryEntry,
   Playlist,
   SortOption,
-  VideoSubTab,
   ViewMode,
 } from '../../core/types/media';
 import {
@@ -64,7 +64,6 @@ export function VideoScreen({
   onAddToPlaylist,
   onRestoreDemo,
 }: VideoScreenProps) {
-  const [subTab, setSubTab] = useState<VideoSubTab>('all');
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('date');
@@ -93,13 +92,34 @@ export function VideoScreen({
       list.push(v);
       map.set(v.folder, list);
     }
-    return Array.from(map.entries()).map(([folder, list]) => ({
-      folder,
-      name: folder.split('/').pop() || folder,
-      items: list,
-      totalSize: list.reduce((sum, i) => sum + i.sizeBytes, 0),
-    }));
-  }, [videos]);
+    return Array.from(map.entries()).map(([folder, list]) => {
+      const firstWithThumb = list.find((v) => Boolean(v.thumbnailUrl)) || list[0];
+      return {
+        folder,
+        name: folder.split('/').pop() || folder,
+        items: list,
+        previewUrl: firstWithThumb?.thumbnailUrl,
+        previewAlt: firstWithThumb?.title || folder,
+        totalSize: list.reduce((sum, i) => sum + i.sizeBytes, 0),
+        latestAddedAt: Math.max(...list.map((i) => i.addedAt)),
+      };
+    }).sort((a, b) => {
+      switch (sortBy) {
+        case 'title':
+          return a.name.localeCompare(b.name);
+        case 'size':
+          return b.totalSize - a.totalSize;
+        case 'duration':
+          return (
+            b.items.reduce((s, i) => s + i.duration, 0) -
+            a.items.reduce((s, i) => s + i.duration, 0)
+          );
+        case 'date':
+        default:
+          return b.latestAddedAt - a.latestAddedAt;
+      }
+    });
+  }, [videos, sortBy]);
 
   const filteredVideos = useMemo(() => {
     let list = selectedFolder
@@ -256,45 +276,25 @@ export function VideoScreen({
         </section>
       )}
 
-      {/* Controls toolbar */}
+      {/* Unified folders & videos library */}
       <section className="space-y-4">
-        <div className="flex items-center">
-          {/* Sub-tabs */}
-          <div className="flex items-center gap-1 rounded-full bg-surface-low p-1">
-            {(['all', 'folders'] as const).map((tab) => {
-              const active = subTab === tab && !selectedFolder;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => {
-                    setSubTab(tab);
-                    setSelectedFolder(null);
-                  }}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-100 cursor-pointer whitespace-nowrap ${
-                    active
-                      ? 'bg-surface-highest text-on-surface'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  {tab === 'all' ? 'All videos' : 'Folders'}
-                </button>
-              );
-            })}
-            {selectedFolder && (
-              <button
-                type="button"
-                onClick={() => setSelectedFolder(null)}
-                className="inline-flex items-center gap-1 rounded-full bg-surface-highest px-3 py-1.5 text-xs font-semibold text-on-surface cursor-pointer"
-              >
-                <span className="max-w-[140px] truncate">
-                  {selectedFolder.split('/').pop()}
-                </span>
-                <X className="h-3 w-3" />
-              </button>
-            )}
+        {selectedFolder && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedFolder(null)}
+              className="inline-flex items-center gap-2 rounded-full bg-surface-high px-3.5 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-highest cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-accent" />
+              <span className="max-w-[200px] truncate">
+                {selectedFolder.split('/').pop()}
+              </span>
+              <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
+                ({filteredVideos.length})
+              </span>
+            </button>
           </div>
-        </div>
+        )}
 
         {/* Empty state */}
         {videos.length === 0 ? (
@@ -306,31 +306,6 @@ export function VideoScreen({
             secondaryLabel={onRestoreDemo ? 'Restore sample library' : undefined}
             onSecondary={onRestoreDemo}
           />
-        ) : subTab === 'folders' && !selectedFolder && !query ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {folders.map((group) => (
-              <button
-                key={group.folder}
-                type="button"
-                onClick={() => setSelectedFolder(group.folder)}
-                className="flex items-center gap-4 rounded-2xl bg-surface-low p-4 text-left transition-colors duration-100 hover:bg-surface-container cursor-pointer"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-high text-accent">
-                  <Folder className="h-5 w-5" strokeWidth={1.8} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-on-surface">
-                    {group.name}
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-on-surface-variant tabular-nums">
-                    {group.items.length}{' '}
-                    {group.items.length === 1 ? 'video' : 'videos'} ·{' '}
-                    {formatBytes(group.totalSize)}
-                  </p>
-                </div>
-              </button>
-            ))}
-          </div>
         ) : filteredVideos.length === 0 ? (
           <EmptyState
             title="No matching videos"
@@ -343,6 +318,52 @@ export function VideoScreen({
           />
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Folder cards with first video's preview image */}
+            {!selectedFolder &&
+              !query &&
+              folders.map((group) => (
+                <button
+                  key={group.folder}
+                  type="button"
+                  onClick={() => setSelectedFolder(group.folder)}
+                  className="group cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-2xl"
+                >
+                  <div className="relative pt-1.5">
+                    {/* Subtle stacked folder lip behind preview */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 inset-x-3 h-3 rounded-t-xl bg-surface-highest/80 transition-transform duration-150 group-hover:-translate-y-0.5"
+                    />
+                    <ArtworkFrame
+                      src={group.previewUrl}
+                      alt={group.previewAlt}
+                      kind="video"
+                      roundedClass="rounded-2xl"
+                    >
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-player-black/75 via-transparent to-transparent" />
+                      <div className="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-obsidian/85 px-2.5 py-1 text-[11px] font-semibold text-on-surface backdrop-blur-sm ring-1 ring-white/10">
+                        <Folder className="h-3 w-3 text-accent" strokeWidth={2} />
+                        <span className="font-mono tabular-nums">
+                          {group.items.length}
+                        </span>
+                      </div>
+                    </ArtworkFrame>
+                  </div>
+
+                  <div className="mt-2.5 min-w-0">
+                    <h3 className="truncate text-sm font-semibold text-on-surface">
+                      {group.name}
+                    </h3>
+                    <p className="mt-0.5 truncate text-xs text-on-surface-variant tabular-nums">
+                      Folder · {group.items.length}{' '}
+                      {group.items.length === 1 ? 'video' : 'videos'} ·{' '}
+                      {formatBytes(group.totalSize)}
+                    </p>
+                  </div>
+                </button>
+              ))}
+
+            {/* Individual video cards */}
             {filteredVideos.map((item) => {
               const entry = history[item.id];
               const progress =
@@ -403,6 +424,46 @@ export function VideoScreen({
           </div>
         ) : (
           <div className="divide-y divide-outline-variant/20 rounded-2xl bg-surface-low overflow-hidden">
+            {/* Folder rows with first video's preview image */}
+            {!selectedFolder &&
+              !query &&
+              folders.map((group) => (
+                <button
+                  key={group.folder}
+                  type="button"
+                  onClick={() => setSelectedFolder(group.folder)}
+                  className={`group flex w-full items-center gap-4 px-4 text-left transition-colors hover:bg-surface-container cursor-pointer ${
+                    settings.compactListRows ? 'py-2' : 'py-3'
+                  }`}
+                >
+                  <div className="relative w-28 shrink-0 sm:w-32">
+                    <ArtworkFrame
+                      src={group.previewUrl}
+                      alt={group.previewAlt}
+                      kind="video"
+                      roundedClass="rounded-xl"
+                    >
+                      <div className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-obsidian/85 px-2 py-0.5 text-[10px] font-semibold text-on-surface backdrop-blur-sm">
+                        <Folder className="h-2.5 w-2.5 text-accent" strokeWidth={2.2} />
+                        <span className="font-mono tabular-nums">
+                          {group.items.length}
+                        </span>
+                      </div>
+                    </ArtworkFrame>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-sm font-semibold text-on-surface">
+                      {group.name}
+                    </h3>
+                    <p className="mt-0.5 truncate text-xs text-on-surface-variant tabular-nums">
+                      Folder · {group.items.length}{' '}
+                      {group.items.length === 1 ? 'video' : 'videos'} ·{' '}
+                      {formatBytes(group.totalSize)}
+                    </p>
+                  </div>
+                </button>
+              ))}
+
             {filteredVideos.map((item) => {
               const entry = history[item.id];
               const progress =
