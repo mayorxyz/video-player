@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,16 +10,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../../core/components/artwork_frame.dart';
 import '../../core/components/state_views.dart';
 import '../../core/theme/kinetik_theme.dart';
 import '../../core/types/media.dart' as km;
 import '../../core/utils/format.dart';
+import '../../core/utils/platform_bridge.dart';
 import '../../services/audio_engine.dart';
 import '../../services/subtitle_parser.dart';
 import 'controls/controls.dart';
@@ -214,16 +212,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     try {
       await WakelockPlus.disable();
     } catch (_) {}
-    if (Platform.isAndroid || Platform.isIOS) {
+    if (isMobilePlatform) {
       try {
-        await ScreenBrightness.instance.resetApplicationScreenBrightness();
+        await resetAppBrightness();
       } catch (_) {}
       try {
         await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       } catch (_) {}
-    } else if (_isFullscreen && Platform.isWindows) {
+    } else if (_isFullscreen && isWindowsPlatform) {
       try {
-        await windowManager.setFullScreen(false);
+        await setDesktopFullScreen(false);
       } catch (_) {}
     }
   }
@@ -403,10 +401,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   Future<void> _setBrightness(double next) async {
     final clamped = clampDouble(next, 0.35, 1.35);
     setState(() => _brightness = clamped);
-    if (Platform.isAndroid || Platform.isIOS) {
+    if (isMobilePlatform) {
       try {
-        await ScreenBrightness.instance
-            .setApplicationScreenBrightness(clamped.clamp(0.1, 1.0));
+        await setAppBrightness(clamped);
       } catch (_) {}
     }
     _revealBrightnessHud();
@@ -477,9 +474,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final next = !_isFullscreen;
     setState(() => _isFullscreen = next);
     try {
-      if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-        await windowManager.setFullScreen(next);
-      } else {
+      if (isDesktopPlatform) {
+        await setDesktopFullScreen(next);
+      } else if (!kIsWeb) {
         await SystemChrome.setEnabledSystemUIMode(
           next ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
         );
@@ -491,7 +488,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _notifyPip() {
     widget.onNotify(
-      Platform.isAndroid
+      isAndroidPlatform
           ? 'Android Picture-in-Picture activates automatically when leaving the app during playback'
           : 'Picture-in-Picture is supported on Android devices',
     );
@@ -504,12 +501,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         widget.onNotify('Unable to capture frame right now');
         return;
       }
-      final dir = await getDownloadsDirectory() ??
-          await getApplicationDocumentsDirectory();
       final safeName = widget.item.title.replaceAll(RegExp(r'[^a-zA-Z0-9_-]+'), '_');
       final stamp = formatTime(_currentTime).replaceAll(':', '-');
-      final outPath = p.join(dir.path, 'kinetik_${safeName}_$stamp.png');
-      await File(outPath).writeAsBytes(bytes);
+      final outPath =
+          await saveScreenshotBytes('kinetik_${safeName}_$stamp.png', bytes);
+      if (outPath == null) {
+        widget.onNotify('Screenshot saving is available on Android and Windows');
+        return;
+      }
       widget.onNotify('Screenshot saved to $outPath');
     } catch (_) {
       widget.onNotify('Unable to capture frame from this stream');
@@ -520,11 +519,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final res = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['srt', 'vtt'],
+      withData: kIsWeb,
     );
-    final filePath = res?.files.single.path;
-    if (filePath == null) return;
+    final file = res?.files.single;
+    if (file == null) return;
     try {
-      final content = await File(filePath).readAsString();
+      final String? content = kIsWeb && file.bytes != null
+          ? String.fromCharCodes(file.bytes!)
+          : (file.path != null ? await readLocalTextFile(file.path!) : null);
+      if (content == null) return;
       final cues = parseSubtitleFile(content);
       if (cues.isEmpty) {
         widget.onNotify('No valid subtitle cues found in file');
@@ -532,11 +535,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       }
       final track = km.SubtitleTrack(
         id: 'ext-${DateTime.now().millisecondsSinceEpoch}',
-        label: p.basename(filePath),
+        label: file.name.isNotEmpty ? file.name : p.basename(file.path ?? 'sub.srt'),
         language: 'ext',
         cues: cues,
         external: true,
-        filePath: filePath,
+        filePath: file.path,
       );
       widget.onAddExternalSubtitle(widget.item.id, track);
       await _player.setSubtitleTrack(SubtitleTrack.no());
@@ -742,7 +745,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final video = Video(
       controller: _videoController,
       fit: fit,
-      controls: NoVideoControls,
+      controls: null,
     );
 
     final framed = forcedRatio != null
@@ -1580,7 +1583,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           width: 48,
                           height: 48,
                           child: Icon(
-                            LucideIcons.unlock,
+                            LucideIcons.lockOpen,
                             size: 20,
                             color: KinetikColors.accent,
                           ),

@@ -1,15 +1,15 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:media_kit/media_kit.dart' hide Playlist, SubtitleTrack;
 import 'package:share_plus/share_plus.dart';
 
 import 'core/components/dialogs.dart';
 import 'core/components/navigation_shell.dart';
 import 'core/theme/kinetik_theme.dart';
 import 'core/types/media.dart';
+import 'core/utils/platform_bridge.dart';
 import 'features/audio/audio_screen.dart';
 import 'features/browse/browse_screen.dart';
 import 'features/downloads/downloads_screen.dart';
@@ -199,7 +199,7 @@ class _KinetikHomeState extends State<_KinetikHome> {
     for (final item in items.take(25)) {
       if (item.duration > 0) continue;
       final probed = await _scanner.probeMetadata(item);
-      if (!mounted || probed == null) continue;
+      if (!mounted) continue;
       final idx = _items.indexWhere((i) => i.id == item.id);
       if (idx == -1) continue;
       final updated = List<MediaItem>.from(_items);
@@ -507,7 +507,7 @@ class _KinetikHomeState extends State<_KinetikHome> {
     try {
       if (item.sourceType == MediaSourceType.url) {
         await Share.share(item.path, subject: item.title);
-      } else if (File(item.path).existsSync()) {
+      } else if (localFileExists(item.path)) {
         await Share.shareXFiles([XFile(item.path)], text: item.title);
       } else {
         await Share.share('${item.title}\n${item.path}');

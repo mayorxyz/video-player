@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -10,6 +9,7 @@ import '../../core/components/dotted_capsule_controls.dart';
 import '../../core/theme/kinetik_theme.dart';
 import '../../core/types/media.dart';
 import '../../core/utils/format.dart';
+import '../../core/utils/platform_bridge.dart';
 
 class MiniAudioPlayer extends StatelessWidget {
   const MiniAudioPlayer({
@@ -251,11 +251,11 @@ class _FullAudioPlayerState extends State<FullAudioPlayer>
 
   Widget _buildBackdrop() {
     final thumb = widget.item.thumbnailPath;
+    final isNet = thumb != null && thumb.startsWith('http');
     final hasFile = thumb != null &&
         thumb.isNotEmpty &&
-        !thumb.startsWith('http') &&
-        File(thumb).existsSync();
-    final isNet = thumb != null && thumb.startsWith('http');
+        !isNet &&
+        localFileExists(thumb);
 
     if (!hasFile && !isNet) return const SizedBox.shrink();
     return Positioned.fill(
@@ -268,7 +268,7 @@ class _FullAudioPlayerState extends State<FullAudioPlayer>
               imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
               child: isNet
                   ? Image.network(thumb, fit: BoxFit.cover)
-                  : Image.file(File(thumb), fit: BoxFit.cover, cacheWidth: 320),
+                  : buildLocalImage(thumb, fit: BoxFit.cover, cacheWidth: 320),
             ),
           ),
           DecoratedBox(

@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/kinetik_theme.dart';
 import '../types/media.dart';
+import '../utils/platform_bridge.dart';
 
 class ArtworkFrame extends StatelessWidget {
   const ArtworkFrame({
@@ -26,11 +25,11 @@ class ArtworkFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isNetwork = thumbnailPath != null && thumbnailPath!.startsWith('http');
     final hasFile = thumbnailPath != null &&
         thumbnailPath!.isNotEmpty &&
-        !thumbnailPath!.startsWith('http') &&
-        File(thumbnailPath!).existsSync();
-    final isNetwork = thumbnailPath != null && thumbnailPath!.startsWith('http');
+        !isNetwork &&
+        localFileExists(thumbnailPath!);
 
     return AspectRatio(
       aspectRatio: aspectRatio,
@@ -46,8 +45,8 @@ class ArtworkFrame extends StatelessWidget {
                 errorBuilder: (_, __, ___) => _FallbackArt(kind: kind),
               )
             else if (hasFile)
-              Image.file(
-                File(thumbnailPath!),
+              buildLocalImage(
+                thumbnailPath!,
                 fit: BoxFit.cover,
                 cacheWidth: 480,
                 errorBuilder: (_, __, ___) => _FallbackArt(kind: kind),

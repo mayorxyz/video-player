@@ -1,0 +1,155 @@
+name: Build Kinetik Player
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  APP_DIR: flutter_app
+  FLUTTER_VERSION: "3.50.4"
+  JAVA_VERSION: "17"
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ env.APP_DIR }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare log directory
+        run: mkdir -p ci-logs
+
+      - name: Set up Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+          cache-dependency-path: |
+            ${{ env.APP_DIR }}/android/**/*.gradle*
+            ${{ env.APP_DIR }}/android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Set up Flutter ${{ env.FLUTTER_VERSION }}
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+          cache-key: flutter-:os:-:channel:-:version:-:arch:-:hash:
+          pub-cache-path: ~/.pub-cache
+
+      - name: Verify toolchain versions
+        run: flutter --version | tee ci-logs/android-flutter-version.log
+
+      - name: Install dependencies
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tee ci-logs/android-pub-get.log
+
+      - name: Analyze Dart code
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee ci-logs/android-analyze.log
+
+      - name: Build release APK
+        run: |
+          set -o pipefail
+          chmod +x android/gradlew
+          flutter build apk --release 2>&1 | tee ci-logs/android-build.log
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinetik-player-android-apk
+          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Android logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinetik-player-android-logs
+          path: |
+            ${{ env.APP_DIR }}/ci-logs/*.log
+            ${{ env.APP_DIR }}/android/.gradle/**
+          if-no-files-found: warn
+          retention-days: 14
+
+  build-windows:
+    name: Build Windows App
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: ${{ env.APP_DIR }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare log directory
+        run: New-Item -ItemType Directory -Force -Path ci-logs | Out-Null
+
+      - name: Set up Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Flutter ${{ env.FLUTTER_VERSION }}
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+          cache-key: flutter-:os:-:channel:-:version:-:arch:-:hash:
+
+      - name: Verify toolchain versions
+        run: |
+          flutter --version 2>&1 | Tee-Object -FilePath ci-logs/windows-flutter-version.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install dependencies
+        run: |
+          flutter pub get 2>&1 | Tee-Object -FilePath ci-logs/windows-pub-get.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Analyze Dart code
+        run: |
+          flutter analyze --no-fatal-infos 2>&1 | Tee-Object -FilePath ci-logs/windows-analyze.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Windows Release
+        run: |
+          flutter build windows --release 2>&1 | Tee-Object -FilePath ci-logs/windows-build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload Windows Release folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinetik-player-windows-release
+          path: ${{ env.APP_DIR }}/build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Windows logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinetik-player-windows-logs
+          path: |
+            ${{ env.APP_DIR }}/ci-logs/*.log
+            ${{ env.APP_DIR }}/build/windows/x64/CMakeFiles/CMakeOutput.log
+            ${{ env.APP_DIR }}/build/windows/x64/CMakeFiles/CMakeError.log
+          if-no-files-found: warn
+          retention-days: 14

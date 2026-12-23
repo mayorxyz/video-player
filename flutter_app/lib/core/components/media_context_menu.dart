@@ -77,7 +77,7 @@ class MediaContextMenu extends StatelessWidget {
           width: 36,
           height: 36,
           child: Icon(
-            LucideIcons.moreVertical,
+            LucideIcons.ellipsisVertical,
             size: 16,
             color: KinetikColors.onSurfaceVariant,
           ),

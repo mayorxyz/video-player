@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/components/custom_select.dart';
@@ -13,6 +11,7 @@ import '../../core/components/state_views.dart';
 import '../../core/theme/kinetik_theme.dart';
 import '../../core/types/media.dart';
 import '../../core/utils/format.dart';
+import '../../core/utils/platform_bridge.dart';
 import '../../services/media_scanner.dart';
 import '../../services/storage.dart';
 
@@ -269,42 +268,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final client = http.Client();
     _activeClients[job.id] = client;
     _cancelledIds.remove(job.id);
-    IOSink? sink;
-    File? targetFile;
-    final sw = Stopwatch()..start();
-    var lastUpdateMs = 0;
 
     try {
-      final request = http.Request('GET', Uri.parse(job.url));
-      final response = await client.send(request);
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException(
-          'Server responded with ${response.statusCode} ${response.reasonPhrase ?? ''}',
-        );
-      }
-
-      final totalBytes = response.contentLength ?? 0;
-      final contentType = response.headers['content-type'] ?? '';
-      final dir = job.saveMode == DownloadSaveMode.library
-          ? await widget.storage.getLibraryOfflineDir()
-          : await widget.storage.getDownloadsDir();
-      targetFile = File(p.join(dir.path, job.fileName));
-      sink = targetFile.openWrite();
-
-      var receivedBytes = 0;
-      await for (final chunk in response.stream) {
-        if (_cancelledIds.contains(job.id)) {
-          throw const _DownloadCancelled();
-        }
-        sink.add(chunk);
-        receivedBytes += chunk.length;
-        final elapsedMs = sw.elapsedMilliseconds;
-        if (elapsedMs - lastUpdateMs >= 160) {
-          final elapsedSec = (elapsedMs / 1000.0).clamp(0.1, double.infinity);
-          final speed = receivedBytes / elapsedSec;
-          final pct = totalBytes > 0
-              ? ((receivedBytes / totalBytes) * 100).round().clamp(0, 99)
-              : 0;
+      final outcome = await streamDownloadToDisk(
+        url: job.url,
+        fileName: job.fileName,
+        saveToLibrary: job.saveMode == DownloadSaveMode.library,
+        saveToBoth: job.saveMode == DownloadSaveMode.both,
+        client: client,
+        isCancelled: () => _cancelledIds.contains(job.id),
+        onProgress: (receivedBytes, totalBytes, speed, pct) {
           _patchJob(
             job.id,
             (j) => j.copyWith(
@@ -314,33 +287,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               progress: pct,
             ),
           );
-          lastUpdateMs = elapsedMs;
-        }
-      }
+        },
+      );
 
-      await sink.flush();
-      await sink.close();
-      sink = null;
-
-      String? secondaryPath;
-      if (job.saveMode == DownloadSaveMode.both) {
-        final libDir = await widget.storage.getLibraryOfflineDir();
-        final libCopy = File(p.join(libDir.path, job.fileName));
-        if (libCopy.path != targetFile.path) {
-          await targetFile.copy(libCopy.path);
-          secondaryPath = libCopy.path;
-        }
-      }
-
-      final isAudio = contentType.startsWith('audio/') ||
+      final isAudio = outcome.contentType.startsWith('audio/') ||
           RegExp(r'\.(mp3|m4a|wav|ogg|opus|flac|aac)$', caseSensitive: false)
               .hasMatch(job.fileName);
 
       String? mediaId;
-      if (job.saveMode == DownloadSaveMode.library ||
-          job.saveMode == DownloadSaveMode.both) {
+      if ((job.saveMode == DownloadSaveMode.library ||
+              job.saveMode == DownloadSaveMode.both) &&
+          (outcome.secondaryPath != null || outcome.savedPath != null)) {
         mediaId = 'dl-${DateTime.now().millisecondsSinceEpoch}';
-        final mediaPath = secondaryPath ?? targetFile.path;
+        final mediaPath = outcome.secondaryPath ?? outcome.savedPath!;
         final item = MediaItem(
           id: mediaId,
           kind: isAudio ? MediaKind.audio : MediaKind.video,
@@ -350,7 +309,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           path: mediaPath,
           sourceType: MediaSourceType.local,
           duration: 0,
-          sizeBytes: receivedBytes,
+          sizeBytes: outcome.receivedBytes,
           addedAt: DateTime.now().millisecondsSinceEpoch,
           codec: job.fileName.contains('.')
               ? job.fileName.split('.').last.toUpperCase()
@@ -366,24 +325,18 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         (j) => j.copyWith(
           status: DownloadStatus.completed,
           progress: 100,
-          receivedBytes: receivedBytes,
-          totalBytes: receivedBytes,
+          receivedBytes: outcome.receivedBytes,
+          totalBytes: outcome.receivedBytes,
           speedBps: 0,
           completedAt: DateTime.now().millisecondsSinceEpoch,
           mediaId: mediaId ?? j.mediaId,
-          savedPath: targetFile?.path,
-          mimeType: contentType,
+          savedPath: outcome.savedPath,
+          mimeType: outcome.contentType,
           clearError: true,
         ),
       );
       widget.onNotify('Downloaded "${job.title}"');
-    } on _DownloadCancelled {
-      await sink?.close();
-      if (targetFile != null && await targetFile.exists()) {
-        try {
-          await targetFile.delete();
-        } catch (_) {}
-      }
+    } on DownloadCancelledException {
       _patchJob(
         job.id,
         (j) => j.copyWith(
@@ -393,7 +346,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         ),
       );
     } catch (e) {
-      await sink?.close();
       _patchJob(
         job.id,
         (j) => j.copyWith(
@@ -406,7 +358,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       _activeClients.remove(job.id);
       _cancelledIds.remove(job.id);
       client.close();
-      sw.stop();
     }
   }
 
@@ -480,7 +431,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         return;
       }
     }
-    if (job.savedPath != null && File(job.savedPath!).existsSync()) {
+    if (job.savedPath != null && localFileExists(job.savedPath!)) {
       final temp = MediaItem(
         id: job.id,
         kind: (job.mimeType ?? '').startsWith('audio/')
@@ -1208,10 +1159,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       ),
     );
   }
-}
-
-class _DownloadCancelled implements Exception {
-  const _DownloadCancelled();
 }
 
 class _TabChip extends StatelessWidget {

@@ -1,4 +1,4 @@
-include: package:flutter_lints/flutter_lints.yaml
+include: package:flutter_lints/flutter.yaml
 
 analyzer:
   language:
@@ -9,6 +9,10 @@ analyzer:
     missing_required_param: error
     missing_return: error
     dead_code: warning
+  exclude:
+    - build/**
+    - android/**
+    - windows/**
 
 linter:
   rules:

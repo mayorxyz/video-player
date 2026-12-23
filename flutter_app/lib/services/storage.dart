@@ -1,11 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/types/media.dart';
+import '../core/utils/platform_bridge.dart';
 import 'library_presets.dart';
 
 class KinetikStorage {
@@ -155,64 +153,14 @@ class KinetikStorage {
     );
   }
 
-  Future<Directory> getThumbnailCacheDir() async {
-    final base = await getApplicationCacheDirectory();
-    final dir = Directory(p.join(base.path, 'kinetik_thumbnails'));
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
-    return dir;
-  }
-
-  Future<Directory> getDownloadsDir() async {
-    if (Platform.isWindows) {
-      final dl = await getDownloadsDirectory();
-      if (dl != null) {
-        final dir = Directory(p.join(dl.path, 'Kinetik Player'));
-        if (!await dir.exists()) await dir.create(recursive: true);
-        return dir;
-      }
-    }
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory(p.join(docs.path, 'Downloads'));
-    if (!await dir.exists()) await dir.create(recursive: true);
-    return dir;
-  }
-
-  Future<Directory> getLibraryOfflineDir() async {
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory(p.join(docs.path, 'OfflineLibrary'));
-    if (!await dir.exists()) await dir.create(recursive: true);
-    return dir;
-  }
-
   Future<int> estimateCacheBytes() async {
-    var total = 0;
-    try {
-      final thumbDir = await getThumbnailCacheDir();
-      if (await thumbDir.exists()) {
-        await for (final entity in thumbDir.list(recursive: true)) {
-          if (entity is File) {
-            total += await entity.length();
-          }
-        }
-      }
-    } catch (_) {
-      // Ignore inaccessible cache dirs
-    }
+    final total = await estimateLocalCacheBytes();
     final metaBytes = (_prefs.getString(_kItems)?.length ?? 0) +
         (_prefs.getString(_kHistory)?.length ?? 0);
     return total + metaBytes;
   }
 
   Future<void> clearThumbnailCache() async {
-    try {
-      final thumbDir = await getThumbnailCacheDir();
-      if (await thumbDir.exists()) {
-        await thumbDir.delete(recursive: true);
-      }
-    } catch (_) {
-      // Ignore
-    }
+    await clearLocalThumbnailCache();
   }
 }
