@@ -130,7 +130,7 @@ export function SettingsScreen({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Playback */}
-        <section className="rounded-3xl bg-surface-low p-6">
+        <section className="rounded-3xl bg-surface-low p-4 sm:p-6">
           <h2 className="mb-2 font-display text-lg font-bold text-on-surface">
             Playback
           </h2>
@@ -206,7 +206,7 @@ export function SettingsScreen({
         </section>
 
         {/* Subtitles */}
-        <section className="rounded-3xl bg-surface-low p-6">
+        <section className="rounded-3xl bg-surface-low p-4 sm:p-6">
           <h2 className="mb-2 font-display text-lg font-bold text-on-surface">
             Subtitles
           </h2>
@@ -321,7 +321,7 @@ export function SettingsScreen({
         </section>
 
         {/* Audio & Equaliser (full width) */}
-        <section className="rounded-3xl bg-surface-low p-6 lg:col-span-2">
+        <section className="rounded-3xl bg-surface-low p-4 sm:p-6 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
             <div className="flex items-center gap-3">
               <SlidersHorizontal className="h-5 w-5 text-accent" />
@@ -374,15 +374,16 @@ export function SettingsScreen({
           </div>
 
           <div
-            className={`grid grid-cols-5 gap-1.5 rounded-2xl bg-surface-container px-2 py-5 transition-opacity sm:gap-3 sm:px-4 sm:py-6 ${
+            className={`grid grid-cols-5 gap-1 rounded-2xl bg-surface-container px-1.5 py-4 transition-opacity sm:gap-3 sm:px-4 sm:py-6 ${
               settings.eqEnabled ? 'opacity-100' : 'opacity-50'
             }`}
           >
             {EQ_FREQUENCIES.map((freq, idx) => (
-              <div key={freq} className="flex flex-col items-center gap-2">
-                <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
+              <div key={freq} className="flex min-w-0 flex-col items-center gap-2">
+                <span className="whitespace-nowrap font-mono text-[10px] text-on-surface-variant tabular-nums sm:text-[11px]">
                   {settings.eqBands[idx] > 0 ? '+' : ''}
-                  {settings.eqBands[idx].toFixed(1)} dB
+                  {settings.eqBands[idx].toFixed(1)}
+                  <span className="hidden sm:inline"> dB</span>
                 </span>
                 <input
                   type="range"
@@ -403,7 +404,7 @@ export function SettingsScreen({
         </section>
 
         {/* Library */}
-        <section className="rounded-3xl bg-surface-low p-6">
+        <section className="rounded-3xl bg-surface-low p-4 sm:p-6">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-on-surface">
               Library
@@ -461,7 +462,7 @@ export function SettingsScreen({
                   key={folder}
                   className="flex items-center justify-between gap-2 rounded-xl bg-surface-container px-3 py-2 text-xs text-on-surface-variant"
                 >
-                  <span className="truncate font-mono">{folder}</span>
+                  <span className="min-w-0 truncate font-mono">{folder}</span>
                   <button
                     type="button"
                     aria-label={`Remove ${folder}`}
@@ -470,7 +471,7 @@ export function SettingsScreen({
                         scanFolders: settings.scanFolders.filter((f) => f !== folder),
                       })
                     }
-                    className="text-outline hover:text-error cursor-pointer"
+                    className="shrink-0 text-outline hover:text-error cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -481,7 +482,7 @@ export function SettingsScreen({
         </section>
 
         {/* Appearance & Gestures */}
-        <section className="rounded-3xl bg-surface-low p-6">
+        <section className="rounded-3xl bg-surface-low p-4 sm:p-6">
           <h2 className="mb-2 font-display text-lg font-bold text-on-surface">
             Gestures &amp; appearance
           </h2>
@@ -533,9 +534,9 @@ export function SettingsScreen({
             </div>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {SHORTCUTS.map(([key, action]) => (
-                <div key={key} className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-mono text-on-surface">{key}</span>
-                  <span className="text-on-surface-variant truncate">{action}</span>
+                <div key={key} className="flex min-w-0 items-center justify-between gap-2 text-xs">
+                  <span className="shrink-0 font-mono text-on-surface">{key}</span>
+                  <span className="min-w-0 truncate text-right text-on-surface-variant">{action}</span>
                 </div>
               ))}
             </div>
@@ -543,7 +544,7 @@ export function SettingsScreen({
         </section>
 
         {/* History, cache & permissions */}
-        <section className="rounded-3xl bg-surface-low p-6">
+        <section className="rounded-3xl bg-surface-low p-4 sm:p-6">
           <h2 className="mb-2 font-display text-lg font-bold text-on-surface">
             History, cache &amp; permissions
           </h2>
@@ -615,7 +616,7 @@ export function SettingsScreen({
         </section>
 
         {/* About */}
-        <section className="rounded-3xl bg-surface-low p-6">
+        <section className="rounded-3xl bg-surface-low p-4 sm:p-6">
           <h2 className="mb-2 font-display text-lg font-bold text-on-surface">
             About
           </h2>

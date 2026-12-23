@@ -1,0 +1,44 @@
+name: kinetik_player
+description: Kinetik Player — dark obsidian video and audio player built with Flutter and media_kit for Android and Windows.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Core playback engine (libmpv: MP4, MKV, WebM, MOV, AVI, FLAC, OPUS, HLS .m3u8, 200% boost, EQ, screenshots)
+  media_kit: ^1.1.11
+  media_kit_video: ^1.2.5
+  media_kit_libs_video: ^1.0.5
+  # Typography matching Kinetik design system (Mulish, Instrument Sans, Spline Sans Mono)
+  google_fonts: ^6.2.1
+  # Icons matching Lucide icon set
+  lucide_icons_flutter: ^1.2.7
+  # Persistence & filesystem
+  shared_preferences: ^2.3.3
+  path_provider: ^2.1.5
+  path: ^1.9.0
+  # Real device files & permissions
+  file_picker: ^8.1.4
+  permission_handler: ^11.3.1
+  # Thumbnails & artwork
+  video_thumbnail: ^0.5.3
+  # Networking & downloads
+  http: ^1.2.2
+  # Platform integration
+  share_plus: ^10.1.2
+  url_launcher: ^6.3.1
+  screen_brightness: ^1.0.1
+  wakelock_plus: ^1.2.8
+  window_manager: ^0.4.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

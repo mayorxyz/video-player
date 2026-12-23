@@ -83,7 +83,7 @@ export function SpeedSelector({
           role="menu"
           aria-label="Speed options"
           onMouseMove={scheduleFallback}
-          className="animate-kinetik-scale absolute bottom-full left-0 mb-2 flex items-center gap-0.5 rounded-full bg-[#1B1D20]/90 p-0.5 ring-1 ring-[#32353B] backdrop-blur-md shadow-dock"
+          className="animate-kinetik-scale no-scrollbar absolute bottom-full left-0 mb-2 flex max-w-[calc(100vw-24px)] items-center gap-0.5 overflow-x-auto rounded-full bg-[#1B1D20]/90 p-0.5 ring-1 ring-[#32353B] backdrop-blur-md shadow-dock"
         >
           {options.map((rate) => {
             const active = speed === rate;

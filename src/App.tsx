@@ -387,6 +387,58 @@ export default function App() {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
+  const handleMarkPlayed = useCallback(
+    (item: MediaItem) => {
+      const duration = item.duration > 0 ? item.duration : 1;
+      setHistory((prev) => ({
+        ...prev,
+        [item.id]: {
+          mediaId: item.id,
+          position: duration,
+          duration,
+          lastPlayedAt: Date.now(),
+          completed: true,
+        },
+      }));
+      notify('Marked as played');
+    },
+    [notify]
+  );
+
+  const handleMarkUnplayed = useCallback(
+    (item: MediaItem) => {
+      setHistory((prev) => {
+        if (!prev[item.id]) return prev;
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      notify('Marked as not played');
+    },
+    [notify]
+  );
+
+  const handleAddToQueue = useCallback(
+    (item: MediaItem) => {
+      if (item.kind === 'video') {
+        if (videoQueue.some((q) => q.id === item.id)) {
+          notify('Already in play queue');
+          return;
+        }
+        setVideoQueue((prev) => [...prev, item]);
+        notify(`Added "${item.title}" to play queue`);
+      } else {
+        if (audioQueue.some((q) => q.id === item.id)) {
+          notify('Already in play queue');
+          return;
+        }
+        setAudioQueue((prev) => [...prev, item]);
+        notify(`Added "${item.title}" to play queue`);
+      }
+    },
+    [videoQueue, audioQueue, notify]
+  );
+
   const cacheBytes = useMemo(() => estimateCacheBytes(items), [items]);
 
   const videoInitialPosition = useMemo(() => {
@@ -485,6 +537,9 @@ export default function App() {
             isScanning={isScanning}
             onPlay={handlePlayMedia}
             onOpenFiles={() => fileInputRef.current?.click()}
+            onAddToQueue={handleAddToQueue}
+            onMarkPlayed={handleMarkPlayed}
+            onMarkUnplayed={handleMarkUnplayed}
             onRename={setRenameTarget}
             onInfo={setInfoTarget}
             onDelete={setDeleteTarget}
@@ -520,6 +575,9 @@ export default function App() {
             isPlaying={audioPlaying}
             onPlay={handlePlayMedia}
             onOpenFiles={() => fileInputRef.current?.click()}
+            onAddToQueue={handleAddToQueue}
+            onMarkPlayed={handleMarkPlayed}
+            onMarkUnplayed={handleMarkUnplayed}
             onRename={setRenameTarget}
             onInfo={setInfoTarget}
             onDelete={setDeleteTarget}
@@ -755,7 +813,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="animate-kinetik-enter fixed bottom-20 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-surface-highest px-5 py-2.5 text-xs font-semibold text-on-surface shadow-dock md:bottom-6"
+          className="animate-kinetik-enter fixed bottom-20 left-1/2 z-[80] max-w-[calc(100vw-24px)] -translate-x-1/2 truncate rounded-full bg-surface-highest px-5 py-2.5 text-center text-xs font-semibold text-on-surface shadow-dock md:bottom-6"
         >
           {toast}
         </div>

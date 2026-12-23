@@ -33,7 +33,7 @@ function ModalBackdrop({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="font-display text-lg font-bold text-on-surface">{title}</h2>
+          <h2 className="min-w-0 break-words font-display text-lg font-bold text-on-surface">{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -67,7 +67,7 @@ export function ConfirmDialog({
   return (
     <ModalBackdrop title={title} onClose={onCancel}>
       <p className="text-sm leading-relaxed text-on-surface-variant">{description}</p>
-      <div className="mt-6 flex items-center justify-end gap-3">
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
         <button
           type="button"
           onClick={onCancel}

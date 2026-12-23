@@ -4,7 +4,6 @@ import {
   Folder,
   ListMusic,
   Play,
-  Plus,
   Search,
   Trash2,
   User,
@@ -31,6 +30,9 @@ interface AudioScreenProps {
   isPlaying: boolean;
   onPlay: (item: MediaItem, queue: MediaItem[]) => void;
   onOpenFiles: () => void;
+  onAddToQueue: (item: MediaItem) => void;
+  onMarkPlayed: (item: MediaItem) => void;
+  onMarkUnplayed: (item: MediaItem) => void;
   onRename: (item: MediaItem) => void;
   onInfo: (item: MediaItem) => void;
   onDelete: (item: MediaItem) => void;
@@ -57,6 +59,9 @@ export function AudioScreen({
   currentMediaId,
   onPlay,
   onOpenFiles,
+  onAddToQueue,
+  onMarkPlayed,
+  onMarkUnplayed,
   onRename,
   onInfo,
   onDelete,
@@ -144,34 +149,73 @@ export function AudioScreen({
   return (
     <div className="animate-kinetik-enter space-y-8">
       {/* Header */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-display text-[28px] leading-[34px] font-bold tracking-tight text-on-surface md:text-[36px] md:leading-[42px]">
-            Audio
-          </h1>
-          <p className="mt-1 text-sm text-on-surface-variant tabular-nums">
-            {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} ·{' '}
-            {formatBytes(tracks.reduce((s, i) => s + i.sizeBytes, 0))}
-          </p>
-        </div>
+      <header className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-display text-[28px] leading-[34px] font-bold tracking-tight text-on-surface md:text-[36px] md:leading-[42px]">
+              Audio
+            </h1>
+            <p className="mt-1 text-sm text-on-surface-variant tabular-nums">
+              {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} ·{' '}
+              {formatBytes(tracks.reduce((s, i) => s + i.sizeBytes, 0))}
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onCreatePlaylist}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-surface-high px-4 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-highest cursor-pointer whitespace-nowrap"
+            className="inline-flex h-10 shrink-0 self-start sm:self-auto items-center justify-center gap-2 rounded-full bg-surface-high px-4 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-highest cursor-pointer whitespace-nowrap"
           >
             <ListMusic className="h-4 w-4 text-on-surface-variant" />
             <span>New playlist</span>
           </button>
-          <button
-            type="button"
-            onClick={onOpenFiles}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-accent-on-container transition-colors hover:bg-accent-hover cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.5} />
-            <span>Add audio</span>
-          </button>
+        </div>
+
+        {/* Search bar with categories directly below */}
+        <div className="space-y-3">
+          <div className="relative w-full">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search tracks, artists"
+              className="h-10 w-full rounded-full bg-surface-low pl-10 pr-9 text-sm text-on-surface placeholder:text-outline outline-none focus:ring-1 focus:ring-accent"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full bg-surface-low p-1 w-fit max-w-full">
+            {SUB_TABS.map((tab) => {
+              const active = subTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setSubTab(tab.id);
+                    setSelectedGroup(null);
+                  }}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-surface-highest text-on-surface'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </header>
 
@@ -216,63 +260,18 @@ export function AudioScreen({
         </section>
       )}
 
-      {/* Sub-tabs & search */}
+      {/* Library content */}
       <section className="space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full bg-surface-low p-1 self-start max-w-full">
-            {SUB_TABS.map((tab) => {
-              const active = subTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setSubTab(tab.id);
-                    setSelectedGroup(null);
-                  }}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-surface-highest text-on-surface'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="relative w-full lg:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search tracks, artists"
-              className="h-9 w-full rounded-full bg-surface-low pl-9 pr-8 text-sm text-on-surface placeholder:text-outline outline-none focus:ring-1 focus:ring-accent"
-            />
-            {query && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
 
         {selectedGroup && (
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setSelectedGroup(null)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface-high px-3.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-highest cursor-pointer"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-high px-3.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-highest cursor-pointer"
             >
-              <span>Back to {subTab}</span>
-              <X className="h-3 w-3" />
+              <span className="truncate">Back to {subTab}</span>
+              <X className="h-3 w-3 shrink-0" />
             </button>
           </div>
         )}
@@ -411,7 +410,7 @@ export function AudioScreen({
             </div>
           )
         ) : (
-          <div className="divide-y divide-outline-variant/20 rounded-2xl bg-surface-low overflow-hidden">
+          <div className="divide-y divide-outline-variant/20 rounded-2xl bg-surface-low">
             {filteredTracks.map((item) => {
               const active = currentMediaId === item.id;
               return (
@@ -465,6 +464,9 @@ export function AudioScreen({
                     item={item}
                     playlists={playlists}
                     onPlay={() => onPlay(item, filteredTracks)}
+                    onAddToQueue={() => onAddToQueue(item)}
+                    onMarkPlayed={() => onMarkPlayed(item)}
+                    onMarkUnplayed={() => onMarkUnplayed(item)}
                     onRename={() => onRename(item)}
                     onInfo={() => onInfo(item)}
                     onDelete={() => onDelete(item)}

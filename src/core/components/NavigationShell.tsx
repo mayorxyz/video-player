@@ -110,16 +110,16 @@ export function NavigationShell({
                 key={id}
                 type="button"
                 onClick={() => onSelectTab(id)}
-                className="flex min-h-[40px] flex-col items-center justify-center gap-0.5 cursor-pointer"
+                className="flex min-h-[40px] min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 cursor-pointer"
               >
                 <Icon
-                  className={`h-5 w-5 transition-colors [@media(max-height:460px)]:h-4 [@media(max-height:460px)]:w-4 ${
+                  className={`h-5 w-5 shrink-0 transition-colors [@media(max-height:460px)]:h-4 [@media(max-height:460px)]:w-4 ${
                     active ? 'text-accent' : 'text-outline'
                   }`}
                   strokeWidth={active ? 2.2 : 1.75}
                 />
                 <span
-                  className={`text-[10px] font-semibold tracking-tight sm:text-[11px] ${
+                  className={`max-w-full truncate text-[10px] font-semibold tracking-tight sm:text-[11px] ${
                     active ? 'text-on-surface' : 'text-outline'
                   }`}
                 >

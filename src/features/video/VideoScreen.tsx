@@ -41,6 +41,9 @@ interface VideoScreenProps {
   isScanning: boolean;
   onPlay: (item: MediaItem, queue: MediaItem[]) => void;
   onOpenFiles: () => void;
+  onAddToQueue: (item: MediaItem) => void;
+  onMarkPlayed: (item: MediaItem) => void;
+  onMarkUnplayed: (item: MediaItem) => void;
   onRename: (item: MediaItem) => void;
   onInfo: (item: MediaItem) => void;
   onDelete: (item: MediaItem) => void;
@@ -57,6 +60,9 @@ export function VideoScreen({
   isScanning,
   onPlay,
   onOpenFiles,
+  onAddToQueue,
+  onMarkPlayed,
+  onMarkUnplayed,
   onRename,
   onInfo,
   onDelete,
@@ -173,7 +179,7 @@ export function VideoScreen({
 
         {/* Search, sort, view mode */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[180px] sm:w-60 sm:flex-none">
+          <div className="relative min-w-0 flex-1 basis-[180px] sm:basis-auto sm:w-60 sm:flex-none">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
             <input
               type="text"
@@ -286,7 +292,7 @@ export function VideoScreen({
               className="inline-flex items-center gap-2 rounded-full bg-surface-high px-3.5 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-highest cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5 text-accent" />
-              <span className="max-w-[200px] truncate">
+              <span className="max-w-[min(200px,60vw)] truncate">
                 {selectedFolder.split('/').pop()}
               </span>
               <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
@@ -411,6 +417,9 @@ export function VideoScreen({
                       item={item}
                       playlists={playlists}
                       onPlay={() => onPlay(item, filteredVideos)}
+                      onAddToQueue={() => onAddToQueue(item)}
+                      onMarkPlayed={() => onMarkPlayed(item)}
+                      onMarkUnplayed={() => onMarkUnplayed(item)}
                       onRename={() => onRename(item)}
                       onInfo={() => onInfo(item)}
                       onDelete={() => onDelete(item)}
@@ -423,7 +432,7 @@ export function VideoScreen({
             })}
           </div>
         ) : (
-          <div className="divide-y divide-outline-variant/20 rounded-2xl bg-surface-low overflow-hidden">
+          <div className="divide-y divide-outline-variant/20 rounded-2xl bg-surface-low">
             {/* Folder rows with first video's preview image */}
             {!selectedFolder &&
               !query &&
@@ -512,6 +521,9 @@ export function VideoScreen({
                     item={item}
                     playlists={playlists}
                     onPlay={() => onPlay(item, filteredVideos)}
+                    onAddToQueue={() => onAddToQueue(item)}
+                    onMarkPlayed={() => onMarkPlayed(item)}
+                    onMarkUnplayed={() => onMarkUnplayed(item)}
                     onRename={() => onRename(item)}
                     onInfo={() => onInfo(item)}
                     onDelete={() => onDelete(item)}

@@ -491,7 +491,7 @@ export function DownloadsScreen({
         </div>
 
         {/* Mode toggle */}
-        <div className="flex items-center gap-1 self-start rounded-full bg-surface-low p-1 sm:self-auto">
+        <div className="no-scrollbar flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-full bg-surface-low p-1 sm:self-auto">
           <button
             type="button"
             onClick={() => setActiveSubTab('stream')}
@@ -532,10 +532,10 @@ export function DownloadsScreen({
             className="rounded-3xl bg-surface-low p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
                 <Radio className="h-4.5 w-4.5" strokeWidth={2} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-display text-base font-bold text-on-surface">
                   Open live stream or video URL
                 </h2>
@@ -546,7 +546,7 @@ export function DownloadsScreen({
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-              <div className="relative md:col-span-6">
+              <div className="relative min-w-0 md:col-span-6">
                 <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
                 <input
                   type="url"
@@ -557,7 +557,7 @@ export function DownloadsScreen({
                 />
               </div>
 
-              <div className="md:col-span-3">
+              <div className="min-w-0 md:col-span-3">
                 <input
                   type="text"
                   value={streamTitle}
@@ -567,7 +567,7 @@ export function DownloadsScreen({
                 />
               </div>
 
-              <div className="md:col-span-3">
+              <div className="min-w-0 md:col-span-3">
                 <CustomSelect<StreamCategory>
                   ariaLabel="Stream type"
                   value={streamCategory}
@@ -659,7 +659,7 @@ export function DownloadsScreen({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-auto">
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5 self-end sm:self-auto">
                       <button
                         type="button"
                         onClick={() => {
@@ -709,10 +709,10 @@ export function DownloadsScreen({
             className="rounded-3xl bg-surface-low p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
                 <FolderDown className="h-4.5 w-4.5" strokeWidth={2} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-display text-base font-bold text-on-surface">
                   Download video or audio file
                 </h2>
@@ -723,7 +723,7 @@ export function DownloadsScreen({
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-              <div className="relative md:col-span-6">
+              <div className="relative min-w-0 md:col-span-6">
                 <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
                 <input
                   type="url"
@@ -737,7 +737,7 @@ export function DownloadsScreen({
                 />
               </div>
 
-              <div className="md:col-span-3">
+              <div className="min-w-0 md:col-span-3">
                 <input
                   type="text"
                   value={downloadTitle}
@@ -747,7 +747,7 @@ export function DownloadsScreen({
                 />
               </div>
 
-              <div className="md:col-span-3">
+              <div className="min-w-0 md:col-span-3">
                 <CustomSelect<DownloadSaveMode>
                   ariaLabel="Download save location"
                   value={saveMode}
@@ -842,7 +842,7 @@ export function DownloadsScreen({
                             <p className="truncate text-sm font-semibold text-on-surface">
                               {job.title}
                             </p>
-                            <p className="mt-0.5 truncate font-mono text-xs text-on-surface-variant tabular-nums">
+                            <p className="mt-0.5 line-clamp-2 break-words font-mono text-xs text-on-surface-variant tabular-nums">
                               {isDownloading && (
                                 <>
                                   {formatBytes(job.receivedBytes)}

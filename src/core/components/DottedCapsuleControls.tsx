@@ -85,8 +85,8 @@ export function DottedTimelineScrubber({
       {/* Floating hover timestamp preview */}
       {showHoverTime && hoverInfo && max > 0 && (
         <div
-          className="pointer-events-none absolute -top-8 z-20 -translate-x-1/2 rounded-md bg-[#111214]/85 px-2 py-0.5 font-mono text-[11px] font-medium text-on-surface ring-1 ring-white/15 tabular-nums"
-          style={{ left: `${clamp(hoverInfo.pct, 4, 96)}%` }}
+          className="pointer-events-none absolute -top-8 z-20 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#111214]/85 px-2 py-0.5 font-mono text-[11px] font-medium text-on-surface ring-1 ring-white/15 tabular-nums"
+          style={{ left: `clamp(26px, ${hoverInfo.pct}%, calc(100% - 26px))` }}
         >
           {formatTime(hoverInfo.time)}
         </div>

@@ -661,7 +661,7 @@ export function VideoPlayerScreen({
         seekTo(currentTime + (zone === 'right' ? step : -step));
         setDoubleTapWave({ id: now, side: zone });
         if (rippleTimerRef.current) window.clearTimeout(rippleTimerRef.current);
-        rippleTimerRef.current = window.setTimeout(() => setDoubleTapWave(null), 300);
+        rippleTimerRef.current = window.setTimeout(() => setDoubleTapWave(null), 420);
       }
       lastTapRef.current = null;
       return;
@@ -809,36 +809,58 @@ export function VideoPlayerScreen({
           </div>
         )}
 
-        {/* Instant side wave animation on double-tap 10s skip */}
+        {/* Subtle monochrome VLC-style wave on double-tap skip */}
         {doubleTapWave && (
           <div
             key={doubleTapWave.id}
-            className={`pointer-events-none absolute inset-y-0 z-30 w-[44%] overflow-hidden flex items-center ${
+            className={`pointer-events-none absolute inset-y-0 z-30 w-[34%] max-w-[300px] overflow-hidden flex items-center ${
               doubleTapWave.side === 'left'
-                ? 'left-0 justify-start'
-                : 'right-0 justify-end'
+                ? 'left-0 justify-center'
+                : 'right-0 justify-center'
             }`}
           >
-            {/* Outer fast directional sweep */}
+            {/* Soft curved translucent veil (no color) */}
             <div
-              className={`absolute inset-y-[-25%] w-full ${
+              className={`absolute inset-y-[-14%] w-full animate-kinetik-seek-veil ${
                 doubleTapWave.side === 'left'
-                  ? '-left-1/4 rounded-r-full bg-gradient-to-r from-accent/35 via-white/15 to-transparent animate-kinetik-wave-left'
-                  : '-right-1/4 rounded-l-full bg-gradient-to-l from-accent/35 via-white/15 to-transparent animate-kinetik-wave-right'
+                  ? 'left-0 rounded-r-[100%] bg-gradient-to-r from-white/[0.11] via-white/[0.06] to-transparent'
+                  : 'right-0 rounded-l-[100%] bg-gradient-to-l from-white/[0.11] via-white/[0.06] to-transparent'
               }`}
             />
-            {/* Crisp inner wave crest */}
-            <div
-              className={`absolute h-44 w-44 rounded-full border-2 border-white/45 bg-accent/15 animate-kinetik-wave-ring ${
-                doubleTapWave.side === 'left' ? '-left-16' : '-right-16'
-              }`}
-            />
+            {/* Soft expanding monochrome ripple */}
+            <div className="absolute h-48 w-48 rounded-full bg-white animate-kinetik-seek-ripple" />
+            {/* Three cascading white chevrons forming a simple directional wave */}
+            <div className="relative flex items-center gap-0.5 text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
+              {[0, 1, 2].map((idx) => {
+                const order = doubleTapWave.side === 'right' ? idx : 2 - idx;
+                return (
+                  <svg
+                    key={idx}
+                    viewBox="0 0 12 20"
+                    className="h-5 w-3.5 animate-kinetik-seek-chevron"
+                    style={{ animationDelay: `${order * 55}ms` }}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    {doubleTapWave.side === 'right' ? (
+                      <path d="M3 3l6 7-6 7" />
+                    ) : (
+                      <path d="M9 3l-6 7 6 7" />
+                    )}
+                  </svg>
+                );
+              })}
+            </div>
           </div>
         )}
 
         {/* Live horizontal drag-to-seek preview */}
         {dragSeekHud && (
-          <div className="pointer-events-none absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 rounded-2xl bg-obsidian/75 px-5 py-3 text-on-surface backdrop-blur-md ring-1 ring-white/15">
+          <div className="pointer-events-none absolute top-1/2 left-1/2 z-30 max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 rounded-2xl bg-obsidian/75 px-5 py-3 text-on-surface backdrop-blur-md ring-1 ring-white/15">
             <div className="flex items-baseline gap-2 font-mono tabular-nums">
               <span className="text-base font-bold text-on-surface">
                 {formatTime(dragSeekHud.target)}
@@ -848,7 +870,7 @@ export function VideoPlayerScreen({
               </span>
             </div>
             {duration > 0 && (
-              <div className="h-1 w-32 overflow-hidden rounded-full bg-white/20">
+              <div className="h-1 w-32 max-w-full overflow-hidden rounded-full bg-white/20">
                 <div
                   className="h-full rounded-full bg-accent transition-[width] duration-75"
                   style={{ width: `${clamp((dragSeekHud.target / duration) * 100, 0, 100)}%` }}
@@ -860,7 +882,7 @@ export function VideoPlayerScreen({
 
         {/* Transient gesture / shortcut HUD */}
         {hudFeedback && !dragSeekHud && (
-          <div className="pointer-events-none absolute top-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-obsidian/90 px-4 py-2 text-xs font-semibold text-on-surface backdrop-blur-md">
+          <div className="pointer-events-none absolute top-20 left-1/2 z-30 max-w-[calc(100vw-32px)] -translate-x-1/2 truncate rounded-full bg-obsidian/90 px-4 py-2 text-xs font-semibold text-on-surface backdrop-blur-md">
             <span>{hudFeedback.label}</span>
             {hudFeedback.value && (
               <span className="ml-2 font-mono text-accent tabular-nums">
@@ -905,24 +927,24 @@ export function VideoPlayerScreen({
         <>
           {/* Top gradient bar */}
           <div
-            className={`absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-player-black/85 via-player-black/45 to-transparent px-4 pt-4 pb-10 transition-opacity duration-200 md:px-6 [@media(max-height:460px)]:px-4 [@media(max-height:460px)]:pt-2.5 [@media(max-height:460px)]:pb-5 ${
+            className={`absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-1.5 bg-gradient-to-b from-player-black/85 via-player-black/45 to-transparent px-2.5 pt-3 pb-8 transition-opacity duration-200 sm:gap-3 sm:px-4 sm:pt-4 sm:pb-10 md:px-6 [@media(max-height:460px)]:px-4 [@media(max-height:460px)]:pt-2.5 [@media(max-height:460px)]:pb-5 ${
               controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
             }`}
           >
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
               <button
                 type="button"
                 aria-label="Back to library"
                 onClick={onClose}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-on-surface transition-colors hover:bg-on-surface/15 cursor-pointer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface transition-colors hover:bg-on-surface/15 cursor-pointer sm:h-10 sm:w-10"
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="truncate font-display text-base font-bold text-on-surface md:text-lg">
+                <h1 className="truncate font-display text-sm font-bold text-on-surface sm:text-base md:text-lg">
                   {item.title}
                 </h1>
-                <p className="truncate text-xs text-on-surface-variant">
+                <p className="truncate text-[11px] text-on-surface-variant sm:text-xs">
                   {item.folder}
                   {sleepRemainingSec !== null
                     ? ` · Sleep in ${formatTime(sleepRemainingSec)}`
@@ -931,7 +953,7 @@ export function VideoPlayerScreen({
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
               <button
                 type="button"
                 aria-label="Toggle shuffle"
@@ -964,17 +986,17 @@ export function VideoPlayerScreen({
                 type="button"
                 aria-label="Lock screen controls"
                 onClick={() => setLocked(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/15 hover:text-on-surface cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/15 hover:text-on-surface cursor-pointer sm:h-9 sm:w-9"
               >
-                <Lock className="h-[18px] w-[18px]" />
+                <Lock className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
               </button>
               <button
                 type="button"
                 aria-label="Rotate viewport"
                 onClick={() => setRotated((r) => !r)}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/15 hover:text-on-surface cursor-pointer md:hidden"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/15 hover:text-on-surface cursor-pointer sm:h-9 sm:w-9 md:hidden"
               >
-                <Smartphone className="h-[18px] w-[18px]" />
+                <Smartphone className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
               </button>
               <button
                 type="button"
@@ -982,13 +1004,13 @@ export function VideoPlayerScreen({
                 onClick={() =>
                   setActivePanel((p) => (p === 'sleep' ? null : 'sleep'))
                 }
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer sm:h-9 sm:w-9 ${
                   sleepRemainingSec !== null
                     ? 'text-accent bg-on-surface/15'
                     : 'text-on-surface-variant hover:bg-on-surface/15 hover:text-on-surface'
                 }`}
               >
-                <Moon className="h-[18px] w-[18px]" />
+                <Moon className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
               </button>
               <button
                 type="button"
@@ -996,13 +1018,13 @@ export function VideoPlayerScreen({
                 onClick={() =>
                   setActivePanel((p) => (p === 'playlist' ? null : 'playlist'))
                 }
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer sm:h-9 sm:w-9 ${
                   activePanel === 'playlist'
                     ? 'text-accent bg-on-surface/15'
                     : 'text-on-surface-variant hover:bg-on-surface/15 hover:text-on-surface'
                 }`}
               >
-                <ListVideo className="h-[18px] w-[18px]" />
+                <ListVideo className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
               </button>
             </div>
           </div>
@@ -1068,8 +1090,8 @@ export function VideoPlayerScreen({
 
           {/* Slide-over utility panels (Playlist, Subtitles, Sleep timer) */}
           {activePanel && (
-            <div className="animate-kinetik-enter absolute right-0 top-0 bottom-0 z-40 flex w-full max-w-xs flex-col bg-obsidian/95 p-5 backdrop-blur-md shadow-dock border-l border-outline-variant/20">
-              <div className="mb-4 flex items-center justify-between">
+            <div className="animate-kinetik-enter absolute right-0 top-0 bottom-0 z-40 flex w-full max-w-xs flex-col bg-obsidian/95 p-4 pb-safe backdrop-blur-md shadow-dock border-l border-outline-variant/20 sm:p-5 [@media(max-height:460px)]:p-3.5">
+              <div className="mb-3 flex shrink-0 items-center justify-between sm:mb-4">
                 <h2 className="font-display text-base font-bold text-on-surface">
                   {activePanel === 'playlist'
                     ? 'Playlist'
@@ -1272,7 +1294,7 @@ export function VideoPlayerScreen({
               )}
 
               {activePanel === 'sleep' && (
-                <div className="space-y-2">
+                <div className="flex-1 space-y-2 overflow-y-auto pr-1">
                   {[0, 15, 30, 45, 60].map((mins) => (
                     <button
                       key={mins}

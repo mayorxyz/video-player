@@ -133,9 +133,9 @@ export function BrowseScreen({
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-on-container">
             <Upload className="h-5 w-5" />
           </div>
-          <div>
-            <p className="text-sm font-semibold text-on-surface">Open file</p>
-            <p className="text-xs text-on-surface-variant">Video or audio from device</p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-on-surface">Open file</p>
+            <p className="truncate text-xs text-on-surface-variant">Video or audio from device</p>
           </div>
         </button>
 
@@ -147,9 +147,9 @@ export function BrowseScreen({
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-high text-on-surface">
             <FolderPlus className="h-5 w-5" />
           </div>
-          <div>
-            <p className="text-sm font-semibold text-on-surface">Open folder</p>
-            <p className="text-xs text-on-surface-variant">Scan directory recursively</p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-on-surface">Open folder</p>
+            <p className="truncate text-xs text-on-surface-variant">Scan directory recursively</p>
           </div>
         </button>
 
@@ -161,9 +161,9 @@ export function BrowseScreen({
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-high text-on-surface">
             <Globe className="h-5 w-5" />
           </div>
-          <div>
-            <p className="text-sm font-semibold text-on-surface">Open network URL</p>
-            <p className="text-xs text-on-surface-variant">HTTP or HTTPS stream</p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-on-surface">Open network URL</p>
+            <p className="truncate text-xs text-on-surface-variant">HTTP or HTTPS stream</p>
           </div>
         </button>
       </section>
@@ -227,12 +227,12 @@ export function BrowseScreen({
                   <span>Local storage</span>
                 </button>
                 {pathStack.map((seg, idx) => (
-                  <div key={`${seg}-${idx}`} className="flex items-center gap-1">
-                    <ChevronRight className="h-4 w-4 text-outline" />
+                  <div key={`${seg}-${idx}`} className="flex min-w-0 items-center gap-1">
+                    <ChevronRight className="h-4 w-4 shrink-0 text-outline" />
                     <button
                       type="button"
                       onClick={() => setPathStack(pathStack.slice(0, idx + 1))}
-                      className="rounded-lg px-2 py-1 font-medium text-on-surface-variant hover:bg-surface-low hover:text-on-surface cursor-pointer"
+                      className="max-w-[min(200px,55vw)] truncate rounded-lg px-2 py-1 font-medium text-on-surface-variant hover:bg-surface-low hover:text-on-surface cursor-pointer"
                     >
                       {seg}
                     </button>

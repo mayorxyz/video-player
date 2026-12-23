@@ -222,58 +222,54 @@ input[type="range"].kinetik-eq-slider::-webkit-slider-thumb {
   animation: kinetik-scale-in 180ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
-@keyframes kinetik-wave-right {
+@keyframes kinetik-seek-veil {
   0% {
     opacity: 0;
-    transform: translateX(30%) scale(0.45);
   }
   20% {
-    opacity: 0.95;
+    opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translateX(-18%) scale(1.25);
   }
 }
 
-@keyframes kinetik-wave-left {
-  0% {
-    opacity: 0;
-    transform: translateX(-30%) scale(0.45);
-  }
-  20% {
-    opacity: 0.95;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(18%) scale(1.25);
-  }
-}
-
-@keyframes kinetik-wave-ring {
+@keyframes kinetik-seek-ripple {
   0% {
     opacity: 0;
     transform: scale(0.35);
   }
-  22% {
-    opacity: 0.85;
+  25% {
+    opacity: 0.2;
   }
   100% {
     opacity: 0;
-    transform: scale(1.65);
+    transform: scale(1.18);
   }
 }
 
-.animate-kinetik-wave-right {
-  animation: kinetik-wave-right 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+@keyframes kinetik-seek-chevron {
+  0% {
+    opacity: 0.12;
+  }
+  35% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0.08;
+  }
 }
 
-.animate-kinetik-wave-left {
-  animation: kinetik-wave-left 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-kinetik-seek-veil {
+  animation: kinetik-seek-veil 380ms ease-out forwards;
 }
 
-.animate-kinetik-wave-ring {
-  animation: kinetik-wave-ring 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-kinetik-seek-ripple {
+  animation: kinetik-seek-ripple 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-kinetik-seek-chevron {
+  animation: kinetik-seek-chevron 290ms ease-out both;
 }
 
 .pb-safe {

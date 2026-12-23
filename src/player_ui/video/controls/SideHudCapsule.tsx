@@ -45,7 +45,7 @@ export function SideHudCapsule({
 
   return (
     <div
-      className={`fixed top-1/2 z-30 -translate-y-1/2 flex flex-col items-center gap-1.5 transition-opacity duration-200 select-none ${
+      className={`fixed top-1/2 z-30 -translate-y-1/2 flex flex-col items-center gap-1.5 transition-opacity duration-200 select-none [@media(max-height:440px)]:top-[44%] ${
         side === 'left' ? 'left-3 md:left-4' : 'right-3 md:right-4'
       } ${visible || dragging ? 'opacity-100' : 'opacity-[0.06] hover:opacity-70'}`}
     >

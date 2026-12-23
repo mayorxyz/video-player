@@ -232,7 +232,7 @@ export function FullAudioPlayer({
       </header>
 
       {/* Main stage — switches to sleek 2-column horizontal layout on landscape phones */}
-      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-6 pb-safe sm:px-6 sm:pb-10 [@media(max-height:520px)]:overflow-hidden [@media(max-height:520px)]:pb-3">
+      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-6 pb-safe sm:px-6 sm:pb-10 [@media(max-height:520px)]:pb-3">
         {showQueue ? (
           <div className="w-full max-w-lg flex-1 overflow-y-auto py-2 space-y-1">
             <h2 className="mb-3 font-display text-lg font-bold text-on-surface">
@@ -278,7 +278,7 @@ export function FullAudioPlayer({
             })}
           </div>
         ) : (
-          <div className="flex w-full max-w-md flex-col items-center [@media(max-height:520px)]:max-w-3xl [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-center [@media(max-height:520px)]:justify-center [@media(max-height:520px)]:gap-7">
+          <div className="flex w-full max-w-md flex-col items-center [@media(max-height:520px)]:max-w-3xl [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-center [@media(max-height:520px)]:justify-center [@media(max-height:520px)]:gap-5 md:[@media(max-height:520px)]:gap-7">
             {/* Album artwork */}
             <div className="w-full max-w-[260px] shrink-0 sm:max-w-[320px] shadow-dock rounded-3xl [@media(max-height:520px)]:w-[165px] [@media(max-height:520px)]:max-w-[165px] [@media(max-height:380px)]:w-[136px] [@media(max-height:380px)]:max-w-[136px]">
               <ArtworkFrame
@@ -347,7 +347,7 @@ export function FullAudioPlayer({
                   type="button"
                   aria-label="Previous track"
                   onClick={onPrev}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#222428] text-on-surface ring-1 ring-[#32343A] hover:bg-[#2B2E33] cursor-pointer sm:h-11 sm:w-11"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#222428] text-on-surface ring-1 ring-[#32343A] hover:bg-[#2B2E33] cursor-pointer sm:h-11 sm:w-11"
                 >
                   <SkipBack className="h-4 w-4" />
                 </button>
@@ -355,7 +355,7 @@ export function FullAudioPlayer({
                   type="button"
                   aria-label={isPlaying ? 'Pause' : 'Play'}
                   onClick={onTogglePlay}
-                  className="inline-flex h-11 min-w-[104px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#F2EFE9] px-5 text-sm font-bold text-[#141518] shadow-dock transition-transform duration-100 hover:bg-white active:scale-[0.98] cursor-pointer sm:h-12 sm:min-w-[132px] sm:gap-2.5 sm:px-7 [@media(max-height:520px)]:h-10 [@media(max-height:520px)]:min-w-[108px]"
+                  className="inline-flex h-10 min-w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#F2EFE9] px-4 text-sm font-bold text-[#141518] shadow-dock transition-transform duration-100 hover:bg-white active:scale-[0.98] cursor-pointer sm:h-12 sm:min-w-[132px] sm:gap-2.5 sm:px-7 [@media(max-height:520px)]:h-10 [@media(max-height:520px)]:min-w-[104px]"
                 >
                   {isPlaying ? (
                     <Pause className="h-4 w-4 text-accent" strokeWidth={2.2} />
@@ -368,7 +368,7 @@ export function FullAudioPlayer({
                   type="button"
                   aria-label="Next track"
                   onClick={onNext}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#222428] text-on-surface ring-1 ring-[#32343A] hover:bg-[#2B2E33] cursor-pointer sm:h-11 sm:w-11"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#222428] text-on-surface ring-1 ring-[#32343A] hover:bg-[#2B2E33] cursor-pointer sm:h-11 sm:w-11"
                 >
                   <SkipForward className="h-4 w-4" />
                 </button>
