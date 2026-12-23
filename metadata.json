@@ -1,0 +1,6 @@
+{
+  "name": "Kinetik Player",
+  "description": "Minimal dark-mode video and audio player with local library browsing, equaliser, subtitle controls, and edge-to-edge playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
