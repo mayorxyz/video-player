@@ -506,11 +506,17 @@ class _KinetikHomeState extends State<_KinetikHome> {
   Future<void> _shareItem(MediaItem item) async {
     try {
       if (item.sourceType == MediaSourceType.url) {
-        await Share.share(item.path, subject: item.title);
+        await SharePlus.instance.share(
+          ShareParams(text: item.path, subject: item.title),
+        );
       } else if (localFileExists(item.path)) {
-        await Share.shareXFiles([XFile(item.path)], text: item.title);
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(item.path)], text: item.title),
+        );
       } else {
-        await Share.share('${item.title}\n${item.path}');
+        await SharePlus.instance.share(
+          ShareParams(text: '${item.title}\n${item.path}'),
+        );
       }
     } catch (_) {
       _notify('Sharing unavailable on this device');
