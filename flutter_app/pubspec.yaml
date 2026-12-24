@@ -16,7 +16,7 @@ dependencies:
   # Typography matching Kinetik design system (Mulish, Instrument Sans, Spline Sans Mono)
   google_fonts: ^6.2.1
   # Icons matching Lucide icon set
-  lucide_icons_flutter: ^1.2.7
+  lucide_icons_flutter: ^4.0.1
   # Persistence & filesystem
   shared_preferences: ^2.3.3
   path_provider: ^2.1.5
